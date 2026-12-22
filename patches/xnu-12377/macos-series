@@ -1,0 +1,9 @@
+# Dodge additions to the upstream arm64e and macOS 27 patches.
+# 0005 differs from the iPadOS series: the profile's macos-4k-zone-va-budget.patch
+# already sets ZONE_MAP_VA_SIZE for XNU_TARGET_OS_OSX.
+0001-bind-amfi-stack-alignment.patch
+0002-keep-overlapping-collection-text-unhinted.patch
+0003-use-vector-crypto-operands-with-upstream-clang.patch
+0004-ipados27-arm64e-4k-user-t0sz17.patch
+0005-macos-4k-bootstrap-tables.patch
+0006-macos-sm8750-mpidr.patch

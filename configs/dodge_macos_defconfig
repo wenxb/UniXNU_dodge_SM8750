@@ -1,0 +1,13 @@
+# Source-built macOS 27.3 baseline for OnePlus 13 (dodge, SM8750).
+# Starts from the iPadOS 27 platform baseline; board drivers and macOS ABI
+# bindings are enabled after qualification.
+CONFIG_XNU_BUILD_ARCHIVES=y
+CONFIG_XNU_ARM64_16K_PAGES=n
+CONFIG_XNU_NATIVE_CS_HASH_CACHE=y
+CONFIG_XNU_CRYPTO_BOOTSTRAP="source"
+CONFIG_XNU_DT_PANIC_REGION=y
+CONFIG_XNU_ARMVIRT_PLATFORM=n
+CONFIG_XNU_ARMCPU_PLATFORM_SLEEP=n
+CONFIG_XNU_KERNEL_CHAINED_FIXUPS=y
+# Weak owner-root fallbacks until the dodge storage stack is linked for macOS.
+CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/dodge-macos27-baseline/libDodgeMacOS27Baseline.a"

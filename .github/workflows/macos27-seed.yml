@@ -1,0 +1,126 @@
+name: macOS 27 Data seed
+
+on:
+  workflow_dispatch:
+    inputs:
+      data_gib:
+        description: "Data volume size in GiB"
+        type: string
+        default: "16"
+      core_ref:
+        description: "UniXNU core commit"
+        type: string
+        default: "f383c9fad229bee0e9b2161fd05c6eaf78bc858e"
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      - name: Check out device repository
+        uses: actions/checkout@v4
+        with:
+          path: device
+
+      - name: Check out UniXNU core
+        uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          ref: ${{ inputs.core_ref }}
+          path: device/sources/UniXNU
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install host tools
+        run: |
+          brew install dtc mtools unifdef blacktop/tap/ipsw
+          for t in aea hdiutil ditto ipsw; do
+            command -v "$t" || { echo "missing required tool: $t" >&2; exit 1; }
+          done
+
+      - name: Prepare Python environment and pinned sources
+        working-directory: device
+        run: |
+          python3 -m venv .venv-uefi
+          .venv-uefi/bin/python -m pip install --upgrade pip
+          .venv-uefi/bin/python -m pip install -r requirements-host.lock
+          ./unixnu defconfig dodge_macos_defconfig --os macos-27
+          ./unixnu fetch --os macos-27
+
+      - name: Fetch and decrypt macOS 27 OS image
+        working-directory: device
+        run: |
+          ./unixnu ipsw fetch OS --os macos-27
+          .venv-uefi/bin/python - <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path('.').resolve()
+          sys.path.insert(0, str(root / 'sources/UniXNU/scripts'))
+          from unixnu.cli import parser
+          from unixnu.config import Context
+          from unixnu.ipsw import Ipsw
+          ctx = Context(parser().parse_args(['status', '-D', str(root), '--os', 'macos-27']))
+          image = Ipsw(ctx).disk_image('OS')
+          Path('os-image.txt').write_text(str(image) + '\n')
+          print('OS disk image:', image)
+          PY
+
+      - name: Create macOS 27 Data seed
+        working-directory: device
+        env:
+          DATA_GIB: ${{ inputs.data_gib }}
+          LAB_PASSWORD: unixnu
+        run: |
+          mkdir -p artifacts
+          OS_IMAGE=$(cat os-image.txt)
+          jq -n --arg name unixnu --arg password "$LAB_PASSWORD" '{name: $name, password: $password}' |
+            sudo .venv-uefi/bin/python sources/UniXNU/scripts/make-macos-data-seed.py \
+              "$OS_IMAGE" artifacts/data.dbr \
+              --gib "$DATA_GIB" --skip-setup --user-stdin --auto-login
+          sudo chown "$(id -u):$(id -g)" artifacts/data.dbr
+          .venv-uefi/bin/python - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          root = Path('sources/UniXNU').resolve()
+          sys.path.insert(0, str(root / 'scripts'))
+          from unixnu.runtime import seed_uuid
+          from unixnu.util import sha256_file
+          seed = Path('artifacts/data.dbr')
+          info = {
+              'volume_uuid': seed_uuid(root, seed.resolve()),
+              'data_gib': int(os.environ['DATA_GIB']),
+              'size_bytes': seed.stat().st_size,
+              'sha256': sha256_file(seed),
+          }
+          Path('artifacts/seed-info.json').write_text(json.dumps(info, indent=2) + '\n')
+          print(json.dumps(info, indent=2))
+          PY
+          ls -lh artifacts
+
+      - name: Upload Data seed
+        uses: actions/upload-artifact@v4
+        with:
+          name: dodge-macos27-data-seed
+          path: |
+            device/artifacts/data.dbr
+            device/artifacts/seed-info.json
+          retention-days: 7
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dodge-macos27-seed-logs
+          path: |
+            device/os-image.txt
+            device/build/unixnu/**/logs/*.log
+          retention-days: 3

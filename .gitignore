@@ -265,6 +265,8 @@ Thumbs.db
 # Phase 7.5 full kernel integration, arm64e userspace addons, and firmware staging
 !/drivers/DodgeBoardGlue27/
 !/drivers/DodgeBoardGlue27/**
+!/drivers/DodgeMacOS27Baseline/
+!/drivers/DodgeMacOS27Baseline/**
 !/userspace/
 /userspace/*
 !/userspace/DodgeAudioHal27/

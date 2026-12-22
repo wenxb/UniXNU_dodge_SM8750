@@ -130,3 +130,39 @@ unixnu = "sources/UniXNU"
 
 [package.defconfig]
 "ipados-27.0.1-24A446" = "dodge_ipados27_defconfig"
+"macos-27.3-26C5035r" = "dodge_macos_defconfig"
+
+[os_overrides."macos-27.3-26C5035r".kernel]
+defconfig = "dodge_macos_defconfig"
+config_fragments = ["arch:configs/common.config", "os:configs/macos.config"]
+patch_series = ["arch:patches/xnu/series", "os:patches/xnu/series", "device:patches/xnu-12377/macos-series"]
+# macOS 27.3 prelink uses the macOS kernelcache closure from the OS profile;
+# the fileset reference is an iPadOS 27 prelink input and is omitted here.
+archives = [
+  "build-corecrypto-14.py",
+  "build-corecrypto-14.py --namespace",
+  "component:ArmDTPlatform",
+  "component:ArmCpu",
+  "build-libpthread-kernel.py",
+  "component:RamBlock",
+  "component:VirtioMmioBlock",
+  "component:AppleKeyStoreState",
+  "component:SoftwareAES",
+  "build_dodge_macos27_baseline.py",
+]
+
+[os_overrides."macos-27.3-26C5035r"]
+remove = ["payload.diagnostics", "payload.internal_ufs", "payload.shutdown"]
+
+[os_overrides."macos-27.3-26C5035r".payload]
+title = "macOS 27.3 (26C5035r)"
+timeout = 3
+kernel_args = [
+  "-v", "serial=0", "debug=0x14e", "kt_fixed_zones=120", "-no_slto_panic",
+  "use_contiguous_hint=0", "vc-text=1", "cpus=8", "smp=1",
+  "armcpu-spi-ipi=1", "armcpu-self-ipi=1", "timebase-hz=24000000", "aks=1",
+]
+
+[os_overrides."macos-27.3-26C5035r".payload.adt]
+# T6050, the chip of Mac17,11 (macOS 27.3 26C5035r).
+chip_id = "6050"

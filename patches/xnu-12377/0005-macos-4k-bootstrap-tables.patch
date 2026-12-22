@@ -1,0 +1,22 @@
+Expand the 4 KiB bootstrap page-table pool to 48 pages (up to 21 GiB window).
+
+The ZONE_MAP_VA_SIZE half of 0005-ipados27-4k-bootstrap-tables-and-zone-va.patch
+is already supplied for macOS by the profile's macos-4k-zone-va-budget.patch.
+
+--- a/osfmk/arm/pmap/pmap.h
++++ b/osfmk/arm/pmap/pmap.h
+@@ -116,10 +116,11 @@
+  */
+ #define BOOTSTRAP_TABLE_SIZE (ARM_PGBYTES * 34)
+ #elif !defined(APPLE_ARM64_ARCH_FAMILY) && !__ARM_16K_PG__
+-/* Native 4 KiB: two roots plus up to seven L2 pages per 6 GiB mapping.
+- * The physical and virtual bases may each straddle an extra 1 GiB region.
++/* Native 4 KiB: two roots plus one L2 page per GiB of each mapping (V=P and
++ * KVA), and the physical and virtual bases may each straddle an extra 1 GiB
++ * region. 48 pages cover windows up to 21 GiB (OnePlus 13 12 GiB window).
+  */
+-#define BOOTSTRAP_TABLE_SIZE (ARM_PGBYTES * 16)
++#define BOOTSTRAP_TABLE_SIZE (ARM_PGBYTES * 48)
+ #else /* defined(ARM_LARGE_MEMORY) */
+ #define BOOTSTRAP_TABLE_SIZE (ARM_PGBYTES * 8)
+ #endif /* defined(ARM_LARGE_MEMORY) */
