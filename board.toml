@@ -166,3 +166,13 @@ kernel_args = [
 [os_overrides."macos-27.3-26C5035r".payload.adt]
 # T6050, the chip of Mac17,11 (macOS 27.3 26C5035r).
 chip_id = "6050"
+
+[os_overrides."macos-27.3-26C5035r".bootimg]
+# Compiled from dts/dodge.dts by the device-tree step of the kernel build.
+dtb = "../device-tree/hardware.dtb"
+
+[os_overrides."macos-27.3-26C5035r".userdata]
+# Captured PJZ110 GPT: stock userdata partition, 4096-byte logical blocks.
+first_lba = 4117956
+last_lba = 249145338
+lba_bytes = 4096
