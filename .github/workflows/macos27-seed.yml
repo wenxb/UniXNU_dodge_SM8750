@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   seed:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 120
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
